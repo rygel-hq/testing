@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#07101f">
+	<title>Higher Octane - Browser Benchmark</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--void: #07101f;
+			--asphalt: #101c38;
+			--ice: #b7efff;
+			--muted: #7692b7;
+			--cyan: #19b9ff;
+			--rail: #5c8cff;
+			--hazard: #ff5a24;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html,
+		body,
+		#canvas {
+			width: 100%;
+			height: 100%;
+			margin: 0;
+		}
+
+		body {
+			overflow: hidden;
+			background: var(--void);
+			color: var(--ice);
+			font-family: "Segoe UI", Arial, sans-serif;
+			touch-action: none;
+		}
+
+		#canvas {
+			display: block;
+			border: 0;
+			outline: none;
+		}
+
+		.boot {
+			position: fixed;
+			inset: 0;
+			display: grid;
+			place-items: center;
+			padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+			background:
+				radial-gradient(circle at 50% 115%, rgba(25, 185, 255, 0.2), transparent 42%),
+				linear-gradient(180deg, #0a1530 0%, var(--void) 70%);
+			transition: opacity 220ms ease, visibility 220ms ease;
+		}
+
+		.boot[hidden] {
+			display: none;
+		}
+
+		.boot__frame {
+			position: relative;
+			width: min(760px, 100%);
+			min-height: min(560px, calc(100vh - 48px));
+			display: grid;
+			grid-template-rows: auto 1fr auto;
+			padding: clamp(26px, 5vw, 54px);
+			border: 1px solid rgba(25, 185, 255, 0.65);
+			background: rgba(7, 16, 31, 0.86);
+			box-shadow: 0 32px 100px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(183, 239, 255, 0.06);
+			clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+		}
+
+		.boot__header {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 24px;
+		}
+
+		.boot__eyebrow,
+		.boot__build,
+		.boot__status-row,
+		.boot__detail {
+			font-family: Bahnschrift, "Arial Narrow", sans-serif;
+			letter-spacing: 0.14em;
+			text-transform: uppercase;
+		}
+
+		.boot__eyebrow {
+			margin: 0 0 8px;
+			color: var(--cyan);
+			font-size: 12px;
+		}
+
+		.boot__title {
+			margin: 0;
+			font-family: Bahnschrift, "Arial Narrow", sans-serif;
+			font-size: clamp(38px, 8vw, 76px);
+			font-weight: 600;
+			line-height: 0.9;
+			letter-spacing: -0.045em;
+			text-transform: uppercase;
+		}
+
+		.boot__build {
+			margin: 3px 0 0;
+			color: var(--muted);
+			font-size: 11px;
+			text-align: right;
+			white-space: nowrap;
+		}
+
+		.boot__track {
+			position: relative;
+			min-height: 220px;
+			overflow: hidden;
+		}
+
+		.boot__track::before,
+		.boot__track::after {
+			content: "";
+			position: absolute;
+			left: 50%;
+			bottom: -42%;
+			width: 2px;
+			height: 155%;
+			background: linear-gradient(180deg, transparent, var(--rail));
+			box-shadow: 0 0 18px rgba(92, 140, 255, 0.75);
+			transform-origin: bottom;
+		}
+
+		.boot__track::before {
+			transform: rotate(23deg);
+		}
+
+		.boot__track::after {
+			transform: rotate(-23deg);
+		}
+
+		.boot__grid {
+			position: absolute;
+			inset: 18% 8% 0;
+			background: repeating-linear-gradient(180deg, transparent 0 30px, rgba(25, 185, 255, 0.2) 31px 32px);
+			clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+			transform: perspective(340px) rotateX(56deg);
+			transform-origin: bottom;
+		}
+
+		.boot__status {
+			position: relative;
+			z-index: 1;
+		}
+
+		.boot__status-row {
+			display: flex;
+			justify-content: space-between;
+			gap: 20px;
+			margin-bottom: 12px;
+			font-size: 13px;
+		}
+
+		.boot__percentage {
+			color: var(--cyan);
+		}
+
+		.boot__progress {
+			width: 100%;
+			height: 7px;
+			display: block;
+			border: 0;
+			background: var(--asphalt);
+			accent-color: var(--cyan);
+		}
+
+		.boot__progress::-webkit-progress-bar {
+			background: var(--asphalt);
+		}
+
+		.boot__progress::-webkit-progress-value {
+			background: linear-gradient(90deg, var(--rail), var(--cyan));
+			box-shadow: 0 0 16px rgba(25, 185, 255, 0.6);
+		}
+
+		.boot__progress::-moz-progress-bar {
+			background: linear-gradient(90deg, var(--rail), var(--cyan));
+		}
+
+		.boot__detail {
+			min-height: 18px;
+			margin: 13px 0 0;
+			color: var(--muted);
+			font-size: 11px;
+			line-height: 1.55;
+		}
+
+		.boot__retry {
+			margin-top: 18px;
+			padding: 11px 17px;
+			border: 1px solid var(--hazard);
+			background: transparent;
+			color: #ffd5c8;
+			font: 600 12px Bahnschrift, "Arial Narrow", sans-serif;
+			letter-spacing: 0.12em;
+			text-transform: uppercase;
+			cursor: pointer;
+		}
+
+		.boot__retry:hover,
+		.boot__retry:focus-visible {
+			background: var(--hazard);
+			color: var(--void);
+			outline: none;
+		}
+
+		.boot--failed .boot__eyebrow,
+		.boot--failed .boot__percentage {
+			color: var(--hazard);
+		}
+
+		.boot--failed .boot__progress {
+			display: none;
+		}
+
+		noscript {
+			position: fixed;
+			inset: 0;
+			z-index: 10;
+			display: grid;
+			place-items: center;
+			padding: 24px;
+			background: var(--void);
+			color: var(--ice);
+			font: 18px/1.5 "Segoe UI", sans-serif;
+			text-align: center;
+		}
+
+		@media (max-width: 620px) {
+			.boot__frame {
+				min-height: calc(100vh - 32px);
+				padding: 28px 24px;
+			}
+
+			.boot__header {
+				display: block;
+			}
+
+			.boot__build {
+				margin-top: 14px;
+				text-align: left;
+			}
+
+			.boot__track {
+				min-height: 170px;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.boot {
+				transition: none;
+			}
+		}
+	</style>
+	<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+	<canvas id="canvas" tabindex="0" aria-label="Higher Octane racing game">
+		Your browser does not support the canvas element required to run Higher Octane.
+	</canvas>
+	<noscript>Higher Octane needs JavaScript and WebGL 2. Enable JavaScript, then reload this page.</noscript>
+	<section id="boot" class="boot" role="status" aria-live="polite" aria-atomic="true">
+		<div class="boot__frame">
+			<header class="boot__header">
+				<div>
+					<p id="boot-eyebrow" class="boot__eyebrow">Combat circuit // preflight</p>
+					<h1 class="boot__title">Higher<br>Octane</h1>
+				</div>
+				<p class="boot__build">Browser build<br>8 craft // 3 laps</p>
+			</header>
+			<div class="boot__track" aria-hidden="true"><div class="boot__grid"></div></div>
+			<div class="boot__status">
+				<div class="boot__status-row">
+					<span id="boot-label">Loading race systems</span>
+					<span id="boot-percentage" class="boot__percentage">0%</span>
+				</div>
+				<progress id="boot-progress" class="boot__progress" value="0" max="1"></progress>
+				<p id="boot-detail" class="boot__detail">Preparing the WebGL 2 circuit. The first load is approximately 40 MB.</p>
+				<button id="boot-retry" class="boot__retry" type="button" hidden>Reload race</button>
+			</div>
+		</div>
+	</section>
+	<script src="index.js"></script>
+	<script>
+		const boot = document.getElementById('boot');
+		const bootEyebrow = document.getElementById('boot-eyebrow');
+		const bootLabel = document.getElementById('boot-label');
+		const bootPercentage = document.getElementById('boot-percentage');
+		const bootProgress = document.getElementById('boot-progress');
+		const bootDetail = document.getElementById('boot-detail');
+		const bootRetry = document.getElementById('boot-retry');
+		const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":118340,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+
+		bootRetry.addEventListener('click', () => window.location.reload());
+
+		function showFailure(message) {
+			boot.classList.add('boot--failed');
+			bootEyebrow.textContent = 'Combat circuit // launch stopped';
+			bootLabel.textContent = 'Browser preflight failed';
+			bootPercentage.textContent = 'ERROR';
+			bootDetail.textContent = message;
+			bootRetry.hidden = false;
+		}
+
+		if (!Engine.isWebGLAvailable(2)) {
+			showFailure('WebGL 2 is unavailable. Use a current Chrome, Firefox, or Edge browser with hardware acceleration enabled.');
+		} else {
+			engine.startGame({
+				onProgress(current, total) {
+					if (current > 0 && total > 0) {
+						const ratio = Math.min(current / total, 1);
+						bootProgress.value = ratio;
+						bootPercentage.textContent = `${Math.round(ratio * 100)}%`;
+					} else {
+						bootProgress.removeAttribute('value');
+						bootPercentage.textContent = '--';
+					}
+				},
+			}).then(() => {
+				boot.hidden = true;
+			}, (error) => {
+				console.error(error);
+				showFailure('The browser could not start the race. Reload once; if it repeats, update the browser or enable hardware acceleration.');
+			});
+		}
+	</script>
+</body>
+</html>
+
